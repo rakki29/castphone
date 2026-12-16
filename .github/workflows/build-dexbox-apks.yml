@@ -1,0 +1,50 @@
+name: Build DeXBox APKs from ZIP
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-apks:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract DexBoxSuite ZIP
+        run: |
+          mkdir -p extracted
+          unzip -o DexBoxSuite_Android_Projects.zip -d extracted
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.5'
+
+      - name: Build PhoneBoxSender APK
+        working-directory: extracted/DexBoxSuite/PhoneBoxSender
+        run: gradle assembleDebug --no-daemon
+
+      - name: Build BoxMirrorReceiver APK
+        working-directory: extracted/DexBoxSuite/BoxMirrorReceiver
+        run: gradle assembleDebug --no-daemon
+
+      - name: Upload PhoneBoxSender APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: PhoneBoxSender-debug-apk
+          path: extracted/DexBoxSuite/PhoneBoxSender/app/build/outputs/apk/debug/*.apk
+
+      - name: Upload BoxMirrorReceiver APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: BoxMirrorReceiver-debug-apk
+          path: extracted/DexBoxSuite/BoxMirrorReceiver/app/build/outputs/apk/debug/*.apk
